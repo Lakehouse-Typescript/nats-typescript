@@ -1,0 +1,91 @@
+# nats-typescript
+
+Run a NATS-compatible TCP server in Node.js. Publish to subjects, distribute work across queue subscribers, and keep JetStream messages and consumer progress through restarts.
+
+Node.js 22.15+ · ESM · Zero runtime npm dependencies · [Operations guide](GUIDE.md) · [Apache 2.0](LICENSE)
+
+## Try it locally
+
+```sh
+npm ci
+npm run demo
+```
+
+The [orders demo](examples/orders.mjs) creates a file stream and a durable pull consumer, publishes two orders, restarts the server, and confirms both deliveries. The last line reads `Acknowledged through sequence 2`.
+
+```sh
+npm run demo:cluster
+```
+
+The [cluster demo](examples/cluster.mjs) starts three independent processes, commits an order, stops the leader, and reads the order from the newly elected leader. Both demos clean up their temporary data directories.
+
+## Run a server
+
+```sh
+npm run build
+node dist/cli.js --port 4222 --store-dir ./nats-data --monitor 8222
+```
+
+Connect a NATS client to `nats://127.0.0.1:4222`. Open [health](http://127.0.0.1:8222/healthz) or [statistics](http://127.0.0.1:8222/varz) on the same host. Press Ctrl+C to close the listener and database.
+
+For an application in another directory, run `npm pack` here, then install the generated tarball and the official JavaScript client packages in your application.
+
+```sh
+npm install /path/to/nats-typescript-0.1.0.tgz @nats-io/transport-node @nats-io/jetstream
+```
+
+## Embed it
+
+```js
+import { createNatsServer } from "nats-typescript";
+import { connect } from "@nats-io/transport-node";
+import { jetstream, jetstreamManager } from "@nats-io/jetstream";
+
+const server = createNatsServer({ port: 0, dataDirectory: "./nats-data" });
+const { port } = await server.listen();
+let nc;
+try {
+  nc = await connect({ servers: "127.0.0.1:" + port });
+  const manager = await jetstreamManager(nc);
+  await manager.streams.add({ name: "ORDERS", subjects: ["orders.*"] });
+  await manager.consumers.add("ORDERS", {
+    durable_name: "warehouse",
+    ack_policy: "explicit",
+  });
+
+  const js = jetstream(nc);
+  const id = crypto.randomUUID();
+  await js.publish("orders.created", JSON.stringify({ id }), { msgID: id });
+  const consumer = await js.consumers.get("ORDERS", "warehouse");
+  const order = await consumer.next({ expires: 2000 });
+  if (order) {
+    console.log(order.subject, order.json());
+    await order.ackAck();
+  }
+} finally {
+  await nc?.close();
+  await server.close();
+}
+```
+
+## What runs today
+
+| Area | Behavior |
+| --- | --- |
+| Core NATS | TCP, binary messages and headers, wildcard subscriptions, queue groups, request/reply, automatic unsubscribe, ping and pong, optional token authentication |
+| Streams | SQLite file storage, in-memory storage, retention by limits, interest or work queue, conditional writes, duplicate suppression, rollups, direct reads, purge and delete |
+| Consumers | Durable pull and push, filters, ordered delivery, batching, waiting pulls, heartbeats, push flow control, acknowledgment policies, delayed retries and pause |
+| Replication | Fixed groups of three or five processes, durable votes, majority commits, leader election, client reconnects, log compaction and snapshot catch-up |
+
+The server implements the [NATS client protocol](https://docs.nats.io/reference/protocols/client) and the [JetStream API](https://docs.nats.io/reference/jetstream/api/) operations listed in the [guide](GUIDE.md). A cluster uses one Raft group shared by its streams and consumers. Use this package on every member and place the client and peer ports on a trusted network.
+
+## Development
+
+```sh
+npm test
+npm run test:package
+npm run test:stress -- 10000
+```
+
+Optional compatibility checks use the official Go client and an upstream server binary. See [verification](GUIDE.md#verification) for setup.
+

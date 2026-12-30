@@ -1,10 +1,12 @@
-# nats-typescript
+# NATS TypeScript
 
 Run a NATS-compatible TCP server in Node.js. Publish to subjects, distribute work across queue subscribers, and keep JetStream messages and consumer progress through restarts.
 
-Node.js 22.15+ · ESM · Zero runtime npm dependencies · [Operations guide](GUIDE.md) · [Apache 2.0](LICENSE)
+Node.js 22.15+ · ESM · Zero runtime npm dependencies · [Quick start](#try-it-locally) · [CLI](#command-line) · [Operations guide](https://github.com/Lakehouse-Typescript/nats-typescript/blob/main/GUIDE.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
 
 ## Try it locally
+
+Run these commands from the repository root.
 
 ```sh
 npm ci
@@ -79,6 +81,12 @@ try {
 
 The server implements the [NATS client protocol](https://docs.nats.io/reference/protocols/client) and the [JetStream API](https://docs.nats.io/reference/jetstream/api/) operations listed in the [guide](GUIDE.md). A cluster uses one Raft group shared by its streams and consumers. Use this package on every member and place the client and peer ports on a trusted network.
 
+## Command line
+
+After `npm run build`, use `node dist/cli.js --help` for options or `node dist/cli.js --version` to check the version. The installed command is `nats-typescript`.
+
+For a short-lived Core NATS server, run `node dist/cli.js --port 0 --no-jetstream`. Use the assigned port for your client. For the restart exercise, keep JetStream enabled and reuse the store directory.
+
 ## Development
 
 ```sh
@@ -88,4 +96,3 @@ npm run test:stress -- 10000
 ```
 
 Optional compatibility checks use the official Go client and an upstream server binary. See [verification](GUIDE.md#verification) for setup.
-

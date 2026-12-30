@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { parseArgs } from "node:util";
@@ -15,10 +16,21 @@ const usage = `Usage: nats-typescript [options]
       --no-jetstream       Run only Core NATS
   -m, --monitor <port>     Loopback HTTP health and statistics
   -h, --help               Print this help
+  --version                Print the package version
+
+Example:
+  nats-typescript --port 0 --no-jetstream
 
 NATS_TOKEN sets client authentication. NATS_CLUSTER_TOKEN sets the peer token.`;
 
 async function main() {
+  if (process.argv.length === 3 && process.argv[2] === "--version") {
+    const { version } = createRequire(import.meta.url)("../package.json") as {
+      version: string;
+    };
+    console.log(version);
+    return;
+  }
   const { values: v } = parseArgs({
     args: process.argv
       .slice(2)
@@ -103,5 +115,12 @@ async function main() {
 }
 main().catch((error) => {
   console.error(error instanceof Error ? error.message : error);
+  if (
+    error instanceof Error &&
+    "code" in error &&
+    error.code === "ERR_PARSE_ARGS_UNKNOWN_OPTION"
+  ) {
+    console.error("Run nats-typescript --help for usage.");
+  }
   process.exitCode = 1;
 });

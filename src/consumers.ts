@@ -29,7 +29,7 @@ type Pending = {
   attempts: number;
   deadline: number;
 };
-type Claim = Consumer & { remaining?: number; outstanding?: number };
+export type Claim = Consumer & { remaining?: number; outstanding?: number };
 export type Delivery = { message: Message; size: number };
 function interval(cfg: ConsumerConfig, attempts: number) {
   return Math.ceil(
@@ -330,8 +330,7 @@ export class Consumers {
     }
     const { seq, subject, ts } = row;
     const attempts = (retry?.attempts ?? 0) + 1;
-    // Each pump loads a fresh consumer inside one transaction. Count filtered
-    // messages once per batch, then decrement only on successful first delivery.
+    // A redelivery retains the original claim and consumes no fresh message.
     c.remaining ??= this.remaining(c);
     const pending = c.remaining - (retry ? 0 : 1);
     const delivery = c.delivered + 1;

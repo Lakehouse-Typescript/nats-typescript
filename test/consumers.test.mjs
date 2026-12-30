@@ -4,6 +4,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { createInbox, headers } from "@nats-io/transport-node";
 import { jetstream, jetstreamManager } from "@nats-io/jetstream";
 import { server, directory, eventually } from "./helpers.mjs";
+import { Storage } from "../dist/storage.js";
 
 async function setup(t, config = {}, options = {}) {
   const srv = await server(t, options);
@@ -35,6 +36,39 @@ async function batch(c, count) {
     msgs.push(m);
   return msgs;
 }
+test("paged filtered replay counts a stable backlog once and tracks stream changes", async (t) => {
+  const { nc, add, mgr, publish } = await setup(t);
+  for (let i = 0; i < 600; i++) {
+    nc.publish(i % 3 === 0 ? "events.west.a" : "events.east.a", String(i));
+  }
+  await nc.flush();
+  const c = await add("pages", { filter_subject: "events.east.*" });
+  const counts = t.mock.method(Storage.prototype, "value");
+  async function read(count, pending) {
+    const rows = await batch(c, count);
+    assert.equal(rows.length, count);
+    for (const [i, row] of rows.entries()) {
+      assert.equal(row.info.pending, pending - i - 1);
+      row.ack();
+    }
+    await nc.flush();
+  }
+  await read(200, 400);
+  await read(99, 200);
+  const scans = counts.mock.calls.filter(({ arguments: [sql] }) =>
+    sql.startsWith("SELECT count(*) FROM messages WHERE stream=? AND seq>?"),
+  );
+  assert.equal(scans.length, 1);
+  await publish("west.b", "east.c");
+  await read(1, 102);
+  assert.ok(await mgr.streams.deleteMessage("S", 600));
+  await read(1, 100);
+  await mgr.consumers.update("S", "pages", { filter_subject: "events.west.*" });
+  const pending = (await c.info()).num_pending;
+  assert.equal(pending, 50);
+  await read(pending, pending);
+  assert.equal((await c.info()).num_pending, 0);
+});
 test("filtered durable claims survive restart, out-of-order acks and delayed redelivery", async (t) => {
   const dataDirectory = await directory(t);
   const a = await setup(t, {}, { dataDirectory });

@@ -46,12 +46,16 @@
     "test:reference": "npm run build && node scripts/compare.mjs",
     "test:go": "npm run build && node scripts/go-client.mjs",
     "test:package": "npm run build && node scripts/package.mjs",
-    "demo:cluster": "npm run build && node examples/cluster.mjs"
+    "demo:cluster": "npm run build && node examples/cluster.mjs",
+    "lint": "node scripts/lint.mjs",
+    "lint:folders": "node scripts/lint.mjs --folders",
+    "lint:code": "oxlint . --disable-nested-config --format unix"
   },
   "devDependencies": {
     "@nats-io/jetstream": ">=3.1",
     "@nats-io/transport-node": ">=3.1",
     "@types/node": ">=22.15",
+    "oxlint": ">=1.95.0",
     "prettier": ">=3",
     "typescript": ">=5.9"
   }

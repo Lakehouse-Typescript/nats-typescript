@@ -9,7 +9,7 @@ import {
   requireApi,
   type Params,
 } from "./config.js";
-import { Consumers } from "./consumers.js";
+import { Consumers, type Claim } from "./consumers.js";
 import { addHeaders, empty, headers, type Message } from "./protocol.js";
 import type { Storage } from "./storage.js";
 import { Streams, type Consumer, type Stream } from "./streams.js";
@@ -102,6 +102,10 @@ export class JetStream {
   private readonly flow = new Map<string, { bytes: number; reply: string }>();
   private readonly beatAt = new Map<string, number>();
   private readonly idleSince = new Map<string, number>();
+  private readonly counts = new Map<
+    string,
+    { seq: number; count: number; claim: Claim }
+  >();
   private timer: NodeJS.Timeout;
   private chain = Promise.resolve();
   private scheduled = false;
@@ -126,6 +130,7 @@ export class JetStream {
     this.timer.unref();
   }
   private refresh() {
+    this.counts.clear();
     this.index = new SubjectIndex();
     for (const s of this.streams.list())
       for (const f of s.config.subjects) this.index.add(f, s.name);
@@ -540,7 +545,7 @@ export class JetStream {
     const first = this.resumeAt;
     for (let j = 0; j < jobs.length; j++) {
       const index = (first + j) % jobs.length;
-      const { s, c } = jobs[index]!;
+      const { s, c }: { s: Stream; c: Claim } = jobs[index]!;
       if (budget > 0) this.resumeAt = index + 1;
       const key = idOf(c),
         cfg = c.config,
@@ -554,10 +559,31 @@ export class JetStream {
         if (now - since >= cfg.inactive_threshold / 1e6) {
           this.consumers.delete(s, c.name);
           this.idleSince.delete(key);
+          this.counts.delete(key);
           continue;
         }
         this.idleSince.set(key, since);
       } else this.idleSince.delete(key);
+      // For a limits stream, a publish advances seq and a removal reduces count.
+      // Reuse the preceding pump's filtered total only at the same durable
+      // cursor. Expiration and ack-based retention can remove rows mid-pump.
+      if (
+        (bound || queue?.length) &&
+        s.config.retention === "limits" &&
+        !s.config.max_age
+      ) {
+        const previous = this.counts.get(key);
+        if (
+          previous?.seq === s.seq &&
+          previous.count === s.count &&
+          previous.claim.cursor === c.cursor &&
+          previous.claim.delivered === c.delivered &&
+          previous.claim.remaining !== undefined
+        ) {
+          c.remaining = previous.claim.remaining;
+        }
+        this.counts.set(key, { seq: s.seq, count: s.count, claim: c });
+      }
       if (!bound || !cfg.flow_control) this.flow.delete(key);
       if (dest && bound) {
         const hb = cfg.idle_heartbeat / 1e6;

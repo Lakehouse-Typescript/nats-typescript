@@ -43,6 +43,7 @@
     "LICENSE"
   ],
   "scripts": {
+    "cli": "node dist/cli.js",
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "npm run build && node --test --test-timeout=45000 test/*.test.mjs",

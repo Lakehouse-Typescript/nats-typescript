@@ -77,6 +77,7 @@ interface Payload {
 
 export class Parser {
   private partial: Buffer = empty;
+  private used = 0;
   private payload: Payload | undefined;
   constructor(
     private readonly maxPayload: number,
@@ -120,19 +121,29 @@ export class Parser {
       }
       const nl = chunk.indexOf(10, offset);
       const piece = chunk.subarray(offset, nl === -1 ? chunk.length : nl);
-      check(
-        piece.length + this.partial.length <= this.maxLine + 1,
-        "Maximum Control Line Exceeded",
-      );
-      const line = this.partial.length
-        ? Buffer.concat([this.partial, piece])
-        : piece;
-      if (nl === -1) {
-        this.partial = Buffer.from(line);
-        return;
+      const length = this.used + piece.length;
+      check(length <= this.maxLine + 1, "Maximum Control Line Exceeded");
+      let line = piece;
+      if (nl === -1 || this.used > 0) {
+        // Own fragmented input so callers can immediately reuse their read buffer.
+        if (length > this.partial.length) {
+          const capacity = Math.min(
+            this.maxLine + 1,
+            Math.max(length, 64, this.partial.length * 2),
+          );
+          const next = Buffer.allocUnsafe(capacity);
+          this.partial.copy(next, 0, 0, this.used);
+          this.partial = next;
+        }
+        piece.copy(this.partial, this.used);
+        if (nl === -1) {
+          this.used = length;
+          return;
+        }
+        line = this.partial.subarray(0, length);
+        this.used = 0;
       }
       offset = nl + 1;
-      this.partial = empty;
       check(line.at(-1) === 13);
       const value = line.subarray(0, -1).toString().trim();
       check(!/[\r\n\0]/.test(value));

@@ -1,5 +1,9 @@
 # Running nats-typescript
 
+[Project overview](README.md) · [Quick start](README.md#try-it-locally) · [CLI](README.md#command-line)
+
+[Choosing a server](#choosing-a-server) · [Core messaging](#core-messaging) · [JetStream operations](#jetstream-operations) · [A three-member cluster](#a-three-member-cluster) · [Verification](#verification)
+
 ## Choosing a server
 
 Use `createNatsServer(options)` for an embedded instance. `new NatsServer(options)` exposes the same API. The CLI reads a JSON file with matching keys through `--config`. Command-line switches override file values. The token environment variables override both.

@@ -238,3 +238,21 @@ test("a slow subscriber is evicted while the publisher stays usable", async (t) 
   assert.equal(broker.stats.slowConsumers, 1);
   assert.equal(broker.stats.subscriptions, 0);
 });
+
+test("fragmented control lines accept reusable input and enforce byte limits", () => {
+  const subject = "模型".repeat(80);
+  const line = Buffer.from("SUB " + subject + " 1");
+  const parser = new Parser(100, line.length);
+  const scratch = Buffer.alloc(1);
+  const commands = [];
+  for (const byte of Buffer.concat([line, Buffer.from("\r\nPING\r\n")])) {
+    scratch[0] = byte;
+    commands.push(...parser.read(scratch));
+  }
+  assert.deepEqual(commands, [
+    { op: "SUB", subject, queue: "", sid: "1" },
+    { op: "PING" },
+  ]);
+  assert.deepEqual([...parser.read(line)], []);
+  assert.throws(() => [...parser.read(Buffer.from("x\r\n"))], /Maximum Control Line/);
+});

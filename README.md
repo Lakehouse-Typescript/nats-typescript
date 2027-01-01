@@ -32,6 +32,17 @@ Connect a NATS client to `nats://127.0.0.1:4222`. Open [health](http://127.0.0.1
 
 ## Install from source
 
+### Run the local CLI
+
+After `npm install` and `npm run build` in the repository root, use these commands to see the options and version for `nats-typescript`.
+
+```sh
+npm run --silent cli -- --help
+npm run --silent cli -- --version
+```
+
+### Test the npm archive
+
 From the repository root, install the local server and the official JavaScript clients in a temporary app. Run the orders demo from the installed package.
 
 ```sh

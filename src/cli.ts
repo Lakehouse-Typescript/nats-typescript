@@ -15,8 +15,8 @@ const usage = `Usage: nats-typescript [options]
       --max-payload <n>    Maximum bytes per publication (1048576)
       --no-jetstream       Run only Core NATS
   -m, --monitor <port>     Loopback HTTP health and statistics
-  -h, --help               Print this help
-  --version                Print the package version
+  -h, --help               Show this help
+  --version                Print the installed version
 
 Example:
   nats-typescript --port 0 --no-jetstream

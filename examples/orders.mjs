@@ -1,3 +1,5 @@
+// Run `npm run demo` from the repository root.
+
 import { connect } from "@nats-io/transport-node";
 import { AckPolicy, jetstream, jetstreamManager } from "@nats-io/jetstream";
 import { createNatsServer } from "nats-typescript";

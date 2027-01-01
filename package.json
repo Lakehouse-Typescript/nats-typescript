@@ -2,6 +2,14 @@
   "name": "nats-typescript",
   "version": "0.1.0",
   "description": "Run a NATS-compatible TCP server with persistent JetStream streams and durable consumers in Node.js.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Lakehouse-Typescript/nats-typescript.git"
+  },
+  "homepage": "https://github.com/Lakehouse-Typescript/nats-typescript#readme",
+  "bugs": {
+    "url": "https://github.com/Lakehouse-Typescript/nats-typescript/issues"
+  },
   "keywords": [
     "nats",
     "jetstream",

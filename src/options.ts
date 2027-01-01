@@ -10,7 +10,7 @@ export interface ClusterMember {
 export interface ClusterOptions {
   name: string;
   id: string;
-  members: ClusterMember[];
+  members: readonly ClusterMember[];
   /** Shared credential for the private peer network. */
   token: string;
   /** Number of committed log entries retained for incremental catch-up. */

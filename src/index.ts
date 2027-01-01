@@ -1,4 +1,4 @@
-export { createNatsServer, NatsServer } from "./server.js";
+export { createNatsServer, NatsServer, type ServerStatus, type ServerStats } from "./server.js";
 export type {
   ServerOptions,
   ClusterMember,

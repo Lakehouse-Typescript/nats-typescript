@@ -153,3 +153,6 @@ export class NatsServer {
 export function createNatsServer(input: ServerOptions = {}) {
   return new NatsServer(input);
 }
+
+export type ServerStatus = NatsServer["status"];
+export type ServerStats = NatsServer["stats"];

@@ -2,7 +2,7 @@
 
 Run a NATS-compatible TCP server in Node.js. Publish to subjects, distribute work across queue subscribers, and keep JetStream messages and consumer progress through restarts.
 
-Node.js 22.15+ · ESM · Zero runtime npm dependencies · [Quick start](#try-it-locally) · [CLI](#command-line) · [Operations guide](https://github.com/Lakehouse-Typescript/nats-typescript/blob/main/GUIDE.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
+Node.js 22.15+ · ESM · Zero runtime npm dependencies · [Quick start](#try-it-locally) · [Install from source](#install-from-source) · [CLI](#command-line) · [Operations guide](https://github.com/Lakehouse-Typescript/nats-typescript/blob/main/GUIDE.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
 
 ## Try it locally
 
@@ -30,11 +30,19 @@ node dist/cli.js --port 4222 --store-dir ./nats-data --monitor 8222
 
 Connect a NATS client to `nats://127.0.0.1:4222`. Open [health](http://127.0.0.1:8222/healthz) or [statistics](http://127.0.0.1:8222/varz) on the same host. Press Ctrl+C to close the listener and database.
 
-For an application in another directory, run `npm pack` here, then install the generated tarball and the official JavaScript client packages in your application.
+## Install from source
+
+From the repository root, install the local server and the official JavaScript clients in a temporary app. Run the orders demo from the installed package.
 
 ```sh
-npm install /path/to/nats-typescript-0.1.0.tgz @nats-io/transport-node @nats-io/jetstream
+npm install
+app=$(mktemp -d)
+npm pack --silent --pack-destination "$app"
+npm --prefix "$app" install "$app"/*.tgz @nats-io/transport-node @nats-io/jetstream
+(cd "$app" && node node_modules/nats-typescript/examples/orders.mjs)
 ```
+
+After the restart, the consumer receives orders `41` and `42` and prints `Acknowledged through sequence 2`.
 
 ## Embed it
 

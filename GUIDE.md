@@ -88,7 +88,7 @@ node dist/cli.js -c central.json -m 8223
 node dist/cli.js -c west.json    -m 8224
 ```
 
-Set `NATS_TOKEN` consistently to enable client authentication. Client and peer transports use plaintext TCP. Bind to loopback or a private network, and use an encrypted network tunnel across trust boundaries. Every authenticated client shares one account and its subjects. Keep peer ports restricted to cluster members.
+Set `NATS_TOKEN` consistently to enable client authentication. Client and peer transports use plaintext TCP. Bind to loopback or a private network, and use an encrypted network tunnel across trust boundaries. Every authenticated client shares one account and its subjects. Allow access to peer ports only for cluster members.
 
 ### Replication model
 

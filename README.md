@@ -1,4 +1,4 @@
-# NATS TypeScript
+# NATS TypeScript - Run a message broker with durable JetStream consumers
 
 Run a NATS-compatible TCP server in Node.js. Publish to subjects, distribute work across queue subscribers, and keep JetStream messages and consumer progress through restarts.
 

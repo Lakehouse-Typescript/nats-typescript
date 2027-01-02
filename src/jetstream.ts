@@ -10,10 +10,11 @@ import {
   type Params,
 } from "./config.js";
 import { Consumers, type Claim } from "./consumers.js";
-import { addHeaders, empty, headers, type Message } from "./protocol.js";
+import { addHeaders, empty, type Message } from "./protocol.js";
 import type { Storage } from "./storage.js";
 import { Streams, type Consumer, type Stream } from "./streams.js";
 import { overlaps, SubjectIndex, validSubject } from "./subjects.js";
+import { type Pull, type Output, page, json, status, endPull, heartbeat } from "./jetstream-response.js";
 
 export interface StateMachine {
   commit<T>(fn: () => T): Promise<T>;
@@ -24,76 +25,11 @@ export interface Router {
   deliver(route: string, msg: Message, group?: string): void;
   failed(error: unknown): void;
 }
-interface Pull {
-  reply: string;
-  left: number;
-  bytes: number;
-  deadline: number;
-  noWait: boolean;
-  heartbeat: number;
-  beatAt: number;
-}
-type Output = { route: string; message: Message; group?: string | undefined };
 const idOf = (c: Consumer) => c.stream + "." + c.name;
 const response = (kind: string, body: Params) => ({
   type: "io.nats.jetstream.api.v1." + kind + "_response",
   ...body,
 });
-function page<T>(
-  items: T[],
-  p: Params,
-  key: string,
-  limit: number,
-  map: (value: T) => unknown,
-) {
-  const offset = integer(p.offset, 0);
-  return {
-    total: items.length,
-    offset,
-    limit,
-    [key]: items.slice(offset, offset + limit).map(map),
-  };
-}
-function json(reply: string, body: unknown): Output {
-  return {
-    route: reply,
-    message: {
-      subject: reply,
-      reply: "",
-      headers: empty,
-      data: Buffer.from(JSON.stringify(body)),
-    },
-  };
-}
-function status(
-  route: string,
-  description: string,
-  fields: Record<string, number | string> = {},
-): Output {
-  return {
-    route,
-    message: {
-      subject: route,
-      reply: "",
-      headers: headers(fields, description),
-      data: empty,
-    },
-  };
-}
-function endPull(p: Pull, description: string) {
-  return status(p.reply, description, {
-    "Nats-Pending-Messages": p.left,
-    "Nats-Pending-Bytes": p.bytes,
-  });
-}
-function heartbeat(route: string, c: Consumer, stalled?: string) {
-  return status(route, "100 Idle Heartbeat", {
-    "Nats-Last-Consumer": c.delivered,
-    "Nats-Last-Stream": c.lastStream,
-    ...(stalled ? { "Nats-Consumer-Stalled": stalled } : {}),
-  });
-}
-
 export class JetStream {
   private readonly streams: Streams;
   private readonly consumers: Consumers;
